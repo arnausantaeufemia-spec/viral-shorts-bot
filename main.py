@@ -2,40 +2,55 @@
 import feedparser
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
-# Configuració
 RSS_URL = "https://trends.google.com/trending/rss?geo=ES"
+OUTPUT_FILE = "output/tendencias.json"
 
-def obtener_tendencias():
-    print("Buscando tendencias virales...")
+
+def detectar_tendencias():
+    print("Consultando tendencias de Google España...")
 
     feed = feedparser.parse(RSS_URL)
 
-    tendencias = []
+    if feed.bozo and not feed.entries:
+        raise RuntimeError("No se pudieron consultar las tendencias.")
 
-    for item in feed.entries[:20]:
+    tendencias = []
+    vistos = set()
+
+    for entrada in feed.entries:
+        tema = entrada.get("title", "").strip()
+
+        if not tema or tema.lower() in vistos:
+            continue
+
+        vistos.add(tema.lower())
+
         tendencias.append({
-            "tema": item.title,
-            "fecha": item.get("published", ""),
-            "enlace": item.link
+            "tema": tema,
+            "fecha": entrada.get("published", ""),
+            "enlace": entrada.get("link", "")
         })
 
-    return tendencias
+        if len(tendencias) >= 20:
+            break
 
-def guardar_tendencias(tendencias):
+    if not tendencias:
+        raise RuntimeError("Google Trends no devolvió tendencias.")
+
     os.makedirs("output", exist_ok=True)
 
-    datos = {
-        "actualizado": datetime.now().isoformat(),
+    resultado = {
+        "fecha_consulta": datetime.now(timezone.utc).isoformat(),
         "tendencias": tendencias
     }
 
-    with open("output/tendencias.json", "w", encoding="utf-8") as archivo:
-        json.dump(datos, archivo, ensure_ascii=False, indent=4)
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as archivo:
+        json.dump(resultado, archivo, ensure_ascii=False, indent=4)
 
-    print(f"Se han guardado {len(tendencias)} tendencias.")
+    print(f"Tendencias guardadas: {len(tendencias)}")
+
 
 if __name__ == "__main__":
-    tendencias = obtener_tendencias()
-    guardar_tendencias(tendencias)
+    detectar_tendencias()
