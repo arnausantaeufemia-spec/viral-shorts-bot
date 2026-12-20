@@ -21,6 +21,12 @@ jobs:
 
       - name: Instalar FFmpeg y dependencias
         run: |
+          for f in /etc/apt/sources.list.d/*; do
+            if [ -f "$f" ] && grep -q "packages.microsoft.com" "$f"; then
+              sudo rm "$f"
+            fi
+          done
+
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install --upgrade pip
