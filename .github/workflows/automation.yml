@@ -28,10 +28,8 @@ jobs:
       - name: Descargar voz española
         run: |
           mkdir -p voices
-          piper --model es_ES-davefx-medium \
-            --data-dir voices \
-            --download-dir voices \
-            --output_file voices/test.wav <<< "Hola, esta es una prueba de voz en español."
+          python -m piper.download_voices es_ES-davefx-medium --data-dir voices
+          python -m piper -m es_ES-davefx-medium --data-dir voices -f voices/test.wav -- "Hola, esta es una prueba de voz en español."
           ls -lh voices/
 
       - name: Detectar tendencias
