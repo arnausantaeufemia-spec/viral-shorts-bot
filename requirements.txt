@@ -1,0 +1,20 @@
+viral-shorts-bot/
+│
+├── main.py
+├── trends.py
+├── scripts.py
+├── video_editor.py
+├── youtube_upload.py
+│
+├── assets/
+│   ├── backgrounds/
+│   ├── music/
+│   └── fonts/
+│
+├── output/
+│
+├── requirements.txt
+│
+└── .github/
+    └── workflows/
+        └── automation.yml
