@@ -5,15 +5,22 @@ import subprocess
 import textwrap
 
 OUTPUT = "output/videos"
+INPUT = "output/guiones.json"
 
-def crear_video(tema, numero):
+def crear_video(guion, numero):
     os.makedirs(OUTPUT, exist_ok=True)
 
-    text = textwrap.fill(tema, width=22)
+    texto = (
+        guion["gancho"] + "\n\n" +
+        guion["tema"]
+    )
+
+    texto = textwrap.fill(texto, width=22)
 
     text_file = f"{OUTPUT}/text_{numero}.txt"
+
     with open(text_file, "w", encoding="utf-8") as f:
-        f.write(text)
+        f.write(texto)
 
     video_file = f"{OUTPUT}/short_{numero}.mp4"
 
@@ -35,21 +42,15 @@ def crear_video(tema, numero):
 
     subprocess.run(comando, check=True)
 
-    print("Vídeo creat:", video_file)
+    print("Vídeo creado:", video_file)
 
 
 def generar_videos():
-    with open("output/tendencias.json", encoding="utf-8") as f:
-        datos = json.load(f)
+    with open(INPUT, encoding="utf-8") as f:
+        guiones = json.load(f)
 
-    tendencias = datos["tendencias"][:3]
-
-    for i, tendencia in enumerate(tendencias, 1):
-        tema = tendencia["tema"]
-
-        print("Creant vídeo sobre:", tema)
-
-        crear_video(tema, i)
+    for i, guion in enumerate(guiones[:3], 1):
+        crear_video(guion, i)
 
 
 if __name__ == "__main__":
