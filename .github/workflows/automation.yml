@@ -19,16 +19,24 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Instalar dependencias
+      - name: Instalar FFmpeg y dependencias
         run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install -r requirements.txt
 
-      - name: Buscar tendencias
+      - name: Detectar tendencias
         run: |
           python main.py
 
-      - name: Guardar resultados
+      - name: Crear videos Shorts
+        run: |
+          python video_editor.py
+
+      - name: Guardar videos y tendencias
         uses: actions/upload-artifact@v4
         with:
-          name: tendencias-virales
-          path: output/tendencias.json
+          name: viral-shorts-generados
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
