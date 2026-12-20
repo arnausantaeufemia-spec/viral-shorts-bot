@@ -1,79 +1,50 @@
 
 import json
 import os
-import random
+import subprocess
 
-INPUT = "output/tendencias.json"
-OUTPUT = "output/guiones.json"
+OUTPUT = "output/videos"
+INPUT = "output/guiones.json"
 
-GANCHOS = [
-    "Esto está dando muchísimo que hablar...",
-    "Hay un tema que está sorprendiendo a todo el mundo...",
-    "Probablemente todavía no hayas visto esto...",
-    "Internet está hablando de esto y hay una razón...",
-    "Esta tendencia merece que le prestes atención..."
-]
+def crear_video(guion, numero):
+    os.makedirs(OUTPUT, exist_ok=True)
 
-def crear_guion(tendencia):
-    tema = tendencia["tema"]
+    texto = guion["gancho"] + "\n" + guion["tema"]
 
-    gancho = random.choice(GANCHOS)
+    text_file = f"{OUTPUT}/text_{numero}.txt"
+    video_file = f"{OUTPUT}/short_{numero}.mp4"
 
-    narracion = (
-        f"{gancho} "
-        f"El tema de hoy es: {tema}. "
-        "Es una de las tendencias que estamos siguiendo. "
-        "Antes de sacar conclusiones, merece la pena conocer "
-        "el contexto y comprobar la información. "
-        "¿Tú qué opinas? Déjalo en los comentarios."
-    )
+    with open(text_file, "w", encoding="utf-8") as archivo:
+        archivo.write(texto)
 
-    return {
-        "tema": tema,
-        "gancho": gancho,
-        "narracion": narracion,
-        "titulo": tema[:90],
-        "descripcion": (
-            f"Hoy hablamos de: {tema}. "
-            "Contenido informativo. "
-            "#shorts #viral #tendencias"
-        ),
-        "fuente": tendencia.get("enlace", ""),
-        "fecha": tendencia.get("fecha", "")
-    }
-
-
-def generar_guiones():
-    with open(INPUT, "r", encoding="utf-8") as archivo:
-        datos = json.load(archivo)
-
-    tendencias = datos.get("tendencias", [])
-
-    if not tendencias:
-        raise ValueError("No se han encontrado tendencias.")
-
-    seleccionadas = tendencias[:3]
-
-    guiones = [
-        crear_guion(tendencia)
-        for tendencia in seleccionadas
+    comando = [
+        "ffmpeg", "-y",
+        "-f", "lavfi",
+        "-i", "color=c=#10182b:s=1080x1920:d=15:r=30",
+        "-vf",
+        "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+        f"textfile={text_file}:"
+        "fontcolor=white:fontsize=75:"
+        "x=(w-text_w)/2:y=(h-text_h)/2:"
+        "box=1:boxcolor=#263c65@0.9:boxborderw=35",
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        "-an",
+        video_file
     ]
 
-    os.makedirs("output", exist_ok=True)
+    subprocess.run(comando, check=True)
 
-    with open(OUTPUT, "w", encoding="utf-8") as archivo:
-        json.dump(
-            guiones,
-            archivo,
-            ensure_ascii=False,
-            indent=4
-        )
+    print("Vídeo creado:", video_file)
 
-    print(f"Se han generado {len(guiones)} guiones.")
 
-    for guion in guiones:
-        print("Guion:", guion["tema"])
+def generar_videos():
+    with open(INPUT, "r", encoding="utf-8") as archivo:
+        guiones = json.load(archivo)
+
+    for i, guion in enumerate(guiones[:1], 1):
+        crear_video(guion, i)
 
 
 if __name__ == "__main__":
-    generar_guiones()
+    generar_videos()
