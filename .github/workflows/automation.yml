@@ -26,14 +26,15 @@ jobs:
           pip install -r requirements.txt
 
       - name: Detectar tendencias
-        run: |
-          python main.py
+        run: python main.py
+
+      - name: Generar guiones
+        run: python script_generator.py
 
       - name: Crear videos Shorts
-        run: |
-          python video_editor.py
+        run: python video_editor.py
 
-      - name: Guardar videos y tendencias
+      - name: Guardar resultados
         uses: actions/upload-artifact@v4
         with:
           name: viral-shorts-generados
