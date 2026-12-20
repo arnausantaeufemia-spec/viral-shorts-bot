@@ -1,3 +1,4 @@
+
 name: Viral Shorts Bot
 
 on:
@@ -23,6 +24,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install -r requirements.txt
+
+      - name: Descargar voz española
+        run: |
+          mkdir -p voices
+          piper --model es_ES-davefx-medium \
+            --data-dir voices \
+            --download-dir voices \
+            --output_file voices/test.wav <<< "Hola, esta es una prueba de voz en español."
+          ls -lh voices/
 
       - name: Detectar tendencias
         run: python main.py
