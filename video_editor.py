@@ -2,7 +2,6 @@
 import json
 import os
 import subprocess
-import textwrap
 
 OUTPUT = "output/videos"
 INPUT = "output/guiones.json"
@@ -10,19 +9,13 @@ INPUT = "output/guiones.json"
 def crear_video(guion, numero):
     os.makedirs(OUTPUT, exist_ok=True)
 
-    texto = (
-        guion["gancho"] + "\n\n" +
-        guion["tema"]
-    )
-
-    texto = textwrap.fill(texto, width=22)
+    texto = guion["gancho"] + "\n" + guion["tema"]
 
     text_file = f"{OUTPUT}/text_{numero}.txt"
-
-    with open(text_file, "w", encoding="utf-8") as f:
-        f.write(texto)
-
     video_file = f"{OUTPUT}/short_{numero}.mp4"
+
+    with open(text_file, "w", encoding="utf-8") as archivo:
+        archivo.write(texto)
 
     comando = [
         "ffmpeg", "-y",
@@ -46,10 +39,10 @@ def crear_video(guion, numero):
 
 
 def generar_videos():
-    with open(INPUT, encoding="utf-8") as f:
-        guiones = json.load(f)
+    with open(INPUT, "r", encoding="utf-8") as archivo:
+        guiones = json.load(archivo)
 
-    for i, guion in enumerate(guiones[:3], 1):
+    for i, guion in enumerate(guiones[:1], 1):
         crear_video(guion, i)
 
 
