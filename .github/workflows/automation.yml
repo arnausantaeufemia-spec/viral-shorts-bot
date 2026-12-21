@@ -1,4 +1,60 @@
 name: Viral Shorts Bot
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: '0 10 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  run-bot:
+    name: Generar Shorts
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar FFmpeg y dependencias
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            if [ -f "$f" ] && grep -q "packages.microsoft.com" "$f"; then
+              sudo rm "$f"
+            fi
+          done
+
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Descargar voz española
+        run: |
+          mkdir -p voices
+          python -m piper.download_voices es_ES-davefx-medium --data-dir voices
+
+          test -f voices/es_ES-davefx-medium.onnx
+          test -f voices/es_ES-davefx-medium.onnx.json
+
+      - name: Detectar tendencias
+        run: python main.py
+
+      - name: Generar guiones
+        run: python script_generator.py
+
+      - name: Crear Shorts
+        run: python video_editor.py
+
       - name: Comprobar resultados
         run: |
           echo "Vídeos generados:"
@@ -15,5 +71,16 @@ name: Viral Shorts Bot
 
           for f in output/videos/short_*.mp4; do
             test -s "$f"
-            ffprobe -v error -show_entries stream=codec_type,width,height -of default=noprint_wrappers=1 "$f"
+
+            ffprobe -v error \
+              -show_entries stream=codec_type,width,height \
+              -of default=noprint_wrappers=1 "$f"
           done
+
+      - name: Guardar resultados
+        uses: actions/upload-artifact@v4
+        with:
+          name: viral-shorts-generados
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
