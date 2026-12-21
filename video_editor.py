@@ -16,6 +16,7 @@ TOP_DIR = Path("assets/top")
 BOTTOM_DIR = Path("assets/bottom")
 
 EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
+MAX_VIDEOS = 14
 
 
 def ejecutar_piper(texto, archivo_audio):
@@ -121,7 +122,7 @@ def buscar_videos(carpeta):
     return videos
 
 
-def crear_video(guion, numero):
+def crear_video(guion, numero, videos_top, videos_bottom):
     if not VOICE.exists():
         raise FileNotFoundError(
             f"No se encuentra el modelo de voz: {VOICE}"
@@ -137,15 +138,13 @@ def crear_video(guion, numero):
     if not frases:
         raise ValueError("No hay frases para narrar.")
 
-    videos_top = buscar_videos(TOP_DIR)
-    videos_bottom = buscar_videos(BOTTOM_DIR)
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     video_top = random.choice(videos_top)
     video_bottom = random.choice(videos_bottom)
 
-    TEMP_DIR.mkdir(parents=True, exist_ok=True)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
+    print(f"Creando Short {numero}/14")
     print("Vídeo superior:", video_top.name)
     print("Vídeo inferior:", video_bottom.name)
 
@@ -229,18 +228,34 @@ def generar_videos():
             "No existe output/guiones.json"
         )
 
-    with open(INPUT_FILE, "r", encoding="utf-8") as archivo:
+    with open(
+        INPUT_FILE, "r", encoding="utf-8"
+    ) as archivo:
         guiones = json.load(archivo)
 
     if not guiones:
         raise ValueError("No hay guiones disponibles.")
 
-    for numero, guion in enumerate(guiones[:1], 1):
-        crear_video(guion, numero)
+    videos_top = buscar_videos(TOP_DIR)
+    videos_bottom = buscar_videos(BOTTOM_DIR)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    for numero, guion in enumerate(
+        guiones[:MAX_VIDEOS], 1
+    ):
+        crear_video(
+            guion,
+            numero,
+            videos_top,
+            videos_bottom
+        )
 
     shutil.rmtree(TEMP_DIR, ignore_errors=True)
 
-    print("Proceso terminado correctamente.")
+    print(
+        f"Proceso terminado: {min(len(guiones), MAX_VIDEOS)} Shorts."
+    )
 
 
 if __name__ == "__main__":
