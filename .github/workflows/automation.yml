@@ -3,12 +3,14 @@ name: Viral Shorts Bot
 
 on:
   workflow_dispatch:
+
   schedule:
-    - cron: '0 10,16 * * *'
+    - cron: '0 10 * * 1'
 
 jobs:
   run-bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
 
     steps:
       - name: Descargar repositorio
@@ -29,6 +31,7 @@ jobs:
 
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
+
           pip install --upgrade pip
           pip install -r requirements.txt
 
@@ -36,6 +39,7 @@ jobs:
         run: |
           mkdir -p voices
           python -m piper.download_voices es_ES-davefx-medium --data-dir voices
+
           test -f voices/es_ES-davefx-medium.onnx
           test -f voices/es_ES-davefx-medium.onnx.json
 
@@ -45,16 +49,28 @@ jobs:
       - name: Generar guiones
         run: python script_generator.py
 
-      - name: Crear videos Shorts
+      - name: Crear 14 Shorts
         run: python video_editor.py
 
-      - name: Comprobar videos
+      - name: Comprobar resultados
         run: |
+          echo "Vídeos generados:"
           ls -lh output/videos/
-          test -s output/videos/short_1.mp4
-          ffprobe -v error -show_streams output/videos/short_1.mp4
 
-      - name: Guardar resultados
+          COUNT=$(find output/videos -maxdepth 1 -name 'short_*.mp4' | wc -l)
+
+          echo "Total: $COUNT"
+
+          if [ "$COUNT" -ne 14 ]; then
+            echo "ERROR: No se han generado 14 vídeos."
+            exit 1
+          fi
+
+          for f in output/videos/short_*.mp4; do
+            ffprobe -v error -show_entries stream=codec_type,width,height -of default=noprint_wrappers=1 "$f"
+          done
+
+      - name: Guardar los 14 Shorts
         uses: actions/upload-artifact@v4
         with:
           name: viral-shorts-generados
