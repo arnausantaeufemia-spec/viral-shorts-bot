@@ -6,15 +6,18 @@ from datetime import datetime, timezone
 
 RSS_URL = "https://trends.google.com/trending/rss?geo=ES"
 OUTPUT_FILE = "output/tendencias.json"
+MAX_TENDENCIAS = 14
 
 
 def detectar_tendencias():
-    print("Consultando tendencias de Google España...")
+    print("Consultando Google Trends España...")
 
     feed = feedparser.parse(RSS_URL)
 
     if feed.bozo and not feed.entries:
-        raise RuntimeError("No se pudieron consultar las tendencias.")
+        raise RuntimeError(
+            "No se pudieron consultar las tendencias."
+        )
 
     tendencias = []
     vistos = set()
@@ -22,10 +25,10 @@ def detectar_tendencias():
     for entrada in feed.entries:
         tema = entrada.get("title", "").strip()
 
-        if not tema or tema.lower() in vistos:
+        if not tema or tema.casefold() in vistos:
             continue
 
-        vistos.add(tema.lower())
+        vistos.add(tema.casefold())
 
         tendencias.append({
             "tema": tema,
@@ -33,23 +36,37 @@ def detectar_tendencias():
             "enlace": entrada.get("link", "")
         })
 
-        if len(tendencias) >= 20:
+        if len(tendencias) >= MAX_TENDENCIAS:
             break
 
     if not tendencias:
-        raise RuntimeError("Google Trends no devolvió tendencias.")
+        raise RuntimeError(
+            "Google Trends no devolvió tendencias."
+        )
 
     os.makedirs("output", exist_ok=True)
 
     resultado = {
-        "fecha_consulta": datetime.now(timezone.utc).isoformat(),
+        "fecha_consulta": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "total_tendencias": len(tendencias),
         "tendencias": tendencias
     }
 
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as archivo:
-        json.dump(resultado, archivo, ensure_ascii=False, indent=4)
+    with open(
+        OUTPUT_FILE, "w", encoding="utf-8"
+    ) as archivo:
+        json.dump(
+            resultado,
+            archivo,
+            ensure_ascii=False,
+            indent=4
+        )
 
-    print(f"Tendencias guardadas: {len(tendencias)}")
+    print(
+        f"Tendencias guardadas: {len(tendencias)}"
+    )
 
 
 if __name__ == "__main__":
