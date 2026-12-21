@@ -1,9 +1,9 @@
 
 import json
-import os
 import re
 import wave
 import shutil
+import random
 import subprocess
 from pathlib import Path
 
@@ -11,6 +11,11 @@ INPUT_FILE = Path("output/guiones.json")
 OUTPUT_DIR = Path("output/videos")
 VOICE = Path("voices/es_ES-davefx-medium.onnx")
 TEMP_DIR = OUTPUT_DIR / "temp"
+
+TOP_DIR = Path("assets/top")
+BOTTOM_DIR = Path("assets/bottom")
+
+EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
 
 
 def ejecutar_piper(texto, archivo_audio):
@@ -28,8 +33,11 @@ def ejecutar_piper(texto, archivo_audio):
 
 
 def dividir_frases(texto):
-    frases = re.split(r"(?<=[.!?])\s+", texto.strip())
-    return [f.strip() for f in frases if f.strip()]
+    return [
+        f.strip()
+        for f in re.split(r"(?<=[.!?])\s+", texto.strip())
+        if f.strip()
+    ]
 
 
 def duracion_audio(archivo):
@@ -49,7 +57,7 @@ def unir_audios(archivos, destino):
         for archivo in archivos:
             with wave.open(str(archivo), "rb") as entrada:
                 if entrada.getparams()[:3] != parametros[:3]:
-                    raise ValueError("Los audios tienen formatos diferentes.")
+                    raise ValueError("Formatos de audio diferentes.")
 
                 salida.writeframes(
                     entrada.readframes(entrada.getnframes())
@@ -93,6 +101,26 @@ def crear_subtitulos(frases, duraciones, archivo_srt):
     )
 
 
+def buscar_videos(carpeta):
+    if not carpeta.exists():
+        raise FileNotFoundError(
+            f"No existe la carpeta: {carpeta}"
+        )
+
+    videos = [
+        archivo for archivo in carpeta.iterdir()
+        if archivo.is_file()
+        and archivo.suffix.lower() in EXTENSIONS
+    ]
+
+    if not videos:
+        raise RuntimeError(
+            f"No hay vídeos dentro de {carpeta}"
+        )
+
+    return videos
+
+
 def crear_video(guion, numero):
     if not VOICE.exists():
         raise FileNotFoundError(
@@ -109,13 +137,20 @@ def crear_video(guion, numero):
     if not frases:
         raise ValueError("No hay frases para narrar.")
 
+    videos_top = buscar_videos(TOP_DIR)
+    videos_bottom = buscar_videos(BOTTOM_DIR)
+
+    video_top = random.choice(videos_top)
+    video_bottom = random.choice(videos_bottom)
+
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    print("Vídeo superior:", video_top.name)
+    print("Vídeo inferior:", video_bottom.name)
+
     archivos_audio = []
     duraciones = []
-
-    print("Generando voz en español...")
 
     for i, frase in enumerate(frases):
         audio = TEMP_DIR / f"frase_{numero}_{i}.wav"
@@ -137,8 +172,6 @@ def crear_video(guion, numero):
         archivo_srt
     )
 
-    print("Creando vídeo vertical...")
-
     estilo = (
         "FontName=DejaVu Sans,"
         "FontSize=18,"
@@ -153,18 +186,28 @@ def crear_video(guion, numero):
     )
 
     filtro = (
-        f"subtitles={archivo_srt}:"
-        f"force_style='{estilo}'"
+        "[0:v]scale=1080:960:"
+        "force_original_aspect_ratio=increase,"
+        "crop=1080:960,setsar=1[top];"
+        "[1:v]scale=1080:960:"
+        "force_original_aspect_ratio=increase,"
+        "crop=1080:960,setsar=1[bottom];"
+        "[top][bottom]vstack=inputs=2,"
+        "fps=30,"
+        f"subtitles={archivo_srt.as_posix()}:"
+        f"force_style='{estilo}'[final]"
     )
 
     comando = [
         "ffmpeg", "-y",
-        "-f", "lavfi",
-        "-i", "color=c=#10182b:s=1080x1920:r=30",
+        "-stream_loop", "-1",
+        "-i", str(video_top),
+        "-stream_loop", "-1",
+        "-i", str(video_bottom),
         "-i", str(audio_final),
-        "-vf", filtro,
-        "-map", "0:v:0",
-        "-map", "1:a:0",
+        "-filter_complex", filtro,
+        "-map", "[final]",
+        "-map", "2:a:0",
         "-c:v", "libx264",
         "-preset", "ultrafast",
         "-pix_fmt", "yuv420p",
@@ -177,12 +220,14 @@ def crear_video(guion, numero):
 
     subprocess.run(comando, check=True)
 
-    print("Vídeo creado:", video_final)
+    print("Short creado:", video_final)
 
 
 def generar_videos():
     if not INPUT_FILE.exists():
-        raise FileNotFoundError("No existe output/guiones.json")
+        raise FileNotFoundError(
+            "No existe output/guiones.json"
+        )
 
     with open(INPUT_FILE, "r", encoding="utf-8") as archivo:
         guiones = json.load(archivo)
@@ -195,7 +240,7 @@ def generar_videos():
 
     shutil.rmtree(TEMP_DIR, ignore_errors=True)
 
-    print("Proceso de vídeo terminado correctamente.")
+    print("Proceso terminado correctamente.")
 
 
 if __name__ == "__main__":
