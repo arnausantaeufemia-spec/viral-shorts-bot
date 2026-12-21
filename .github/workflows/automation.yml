@@ -1,4 +1,4 @@
-
+name: Viral Shorts Bot
       - name: Comprobar resultados
         run: |
           echo "Vídeos generados:"
